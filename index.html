@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Codeforces Gym Suggester</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-hover: #182135;
+      --surface-elevated: #161e2e;
+      --border: #232d42;
+      --border-focus: #3b82f6;
+      --text: #e6edf7;
+      --text-muted: #8b9bb4;
+      --text-dim: #5d6e87;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --done: #34d399;
+      --done-soft: rgba(52, 211, 153, 0.14);
+      --upsolve: #fbbf24;
+      --upsolve-soft: rgba(251, 191, 36, 0.14);
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .meta {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .handle-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input {
+      flex: 1 1 240px;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #34435f;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-active {
+      background: var(--done-soft);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--done);
+    }
+
+    .btn-active:hover:not(:disabled) {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      min-height: 1.2em;
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    .status.ok {
+      color: var(--done);
+    }
+
+    .status.warn {
+      color: var(--warn);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 2px 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--surface-elevated);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    tbody tr.is-done {
+      opacity: 0.62;
+    }
+
+    tbody tr.is-done:hover {
+      opacity: 0.9;
+    }
+
+    .col-rank {
+      width: 66px;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .col-duration {
+      width: 112px;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .col-count {
+      width: 110px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    th.col-count {
+      text-align: right;
+    }
+
+    .gym-cell {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gym-link {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .gym-link:hover {
+      color: #60a5fa;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-done {
+      background: var(--done-soft);
+      color: var(--done);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+
+    .badge-upsolve {
+      background: var(--upsolve-soft);
+      color: var(--upsolve);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+
+    .badge-id {
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .count-pill {
+      display: inline-block;
+      min-width: 44px;
+      text-align: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #93c5fd;
+    }
+
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .empty-state code {
+      font-family: var(--font-mono);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 20px 14px 40px;
+      }
+
+      th,
+      td {
+        padding: 10px 10px;
+      }
+
+      .col-rank {
+        width: 48px;
+      }
+
+      .col-duration {
+        width: 82px;
+      }
+
+      .col-count {
+        width: 78px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Codeforces Gym Suggester</h1>
+        <p class="subtitle">Ranking de contests Gym mais feitos pela sua lista de handles</p>
+      </div>
+      <div class="meta" id="metaInfo">Carregando dados...</div>
+    </header>
+
+    <section class="panel" aria-label="Controles e filtros">
+      <form class="handle-form" id="handleForm">
+        <input
+          id="handlesInput"
+          class="input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Seus handles no Codeforces (separados por vírgula, ex: alice, bob)"
+          aria-label="Handles do Codeforces separados por vírgula"
+        >
+        <button id="filterBtn" class="btn btn-primary" type="submit">Filtrar</button>
+      </form>
+      <div id="statusMsg" class="status" role="status" aria-live="polite"></div>
+
+      <div class="filters-row">
+        <input
+          id="searchInput"
+          class="input"
+          type="search"
+          placeholder="Buscar Gym por nome ou ID..."
+          aria-label="Buscar Gym por nome"
+        >
+
+        <div class="segmented" role="group" aria-label="Filtro de duração">
+          <button type="button" class="seg-btn active" data-duration="all">Todos</button>
+          <button type="button" class="seg-btn" data-duration="icpc5h">5h ICPC</button>
+        </div>
+
+        <button id="toggleDoneBtn" type="button" class="btn" aria-pressed="false">
+          Mostrar feitos/upsolve
+        </button>
+      </div>
+    </section>
+
+    <div class="summary">
+      <span id="resultsCount"></span>
+      <span id="doneSummary"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th>Gym</th>
+            <th class="col-duration">Duração</th>
+            <th class="col-count">Handles</th>
+          </tr>
+        </thead>
+        <tbody id="gymTableBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" hidden></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_HANDLES_KEY = "cf_gym_suggester_handles";
+      const STORAGE_DONE_KEY = "cf_gym_suggester_done_cache";
+      const CACHE_SCHEMA_VERSION = 2;
+      const API_MIN_INTERVAL_MS = 2100;
+      const ICPC_5H_SECONDS = 5 * 3600;
+      const CONTEST_PARTICIPANT_TYPES = new Set([
+        "CONTESTANT",
+        "VIRTUAL",
+        "OUT_OF_COMPETITION"
+      ]);
+      const UPSOLVE_PARTICIPANT_TYPES = new Set(["PRACTICE"]);
+
+      const metaInfo = document.getElementById("metaInfo");
+      const handleForm = document.getElementById("handleForm");
+      const handlesInput = document.getElementById("handlesInput");
+      const filterBtn = document.getElementById("filterBtn");
+      const statusMsg = document.getElementById("statusMsg");
+      const searchInput = document.getElementById("searchInput");
+      const durationButtons = Array.from(document.querySelectorAll("[data-duration]"));
+      const toggleDoneBtn = document.getElementById("toggleDoneBtn");
+      const resultsCount = document.getElementById("resultsCount");
+      const doneSummary = document.getElementById("doneSummary");
+      const gymTableBody = document.getElementById("gymTableBody");
+      const emptyState = document.getElementById("emptyState");
+
+      const rawData = typeof window.GYM_DATA === "object" && window.GYM_DATA !== null
+        ? window.GYM_DATA
+        : null;
+
+      const allContests = rawData && Array.isArray(rawData.contests)
+        ? rawData.contests.map((contest, index) => ({
+            ...contest,
+            rank: index + 1,
+            searchText: normalizeText(`${contest.name || ""} ${contest.contestId || ""}`)
+          }))
+        : [];
+
+      const state = {
+        search: "",
+        duration: "all",
+        showDone: false,
+        doneMap: new Map(),
+        filteredHandles: [],
+        loading: false,
+        activeRequestToken: 0
+      };
+
+      function normalizeText(value) {
+        return String(value)
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function formatDuration(seconds) {
+        const totalSeconds = Number(seconds);
+        if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) {
+          return "—";
+        }
+        const totalMinutes = Math.round(totalSeconds / 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        if (hours > 0 && minutes > 0) {
+          return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+        }
+        if (hours > 0) {
+          return `${hours}h`;
+        }
+        return `${minutes}m`;
+      }
+
+      function formatDate(isoString) {
+        if (!isoString) return "desconhecida";
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return isoString;
+        return date.toLocaleString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function parseHandles(raw) {
+        const seen = new Set();
+        const handles = [];
+        for (const part of String(raw).split(",")) {
+          const handle = part.trim();
+          if (!handle) continue;
+          const lower = handle.toLowerCase();
+          if (!seen.has(lower)) {
+            seen.add(lower);
+            handles.push(handle);
+          }
+        }
+        return handles;
+      }
+
+      function setStatus(message, tone) {
+        statusMsg.textContent = message;
+        statusMsg.className = tone ? `status ${tone}` : "status";
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function safeReadStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch {
+          // Ignora erro caso localStorage esteja indisponível
+        }
+      }
+
+      function safeRemoveStorage(key) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch {
+          // Ignora erro caso localStorage esteja indisponível
+        }
+      }
+
+      function recordDone(map, contestId, reason) {
+        if (typeof contestId !== "number") return;
+        if (map.get(contestId) === "contest") return;
+        map.set(contestId, reason);
+      }
+
+      function countDoneStats() {
+        let total = 0;
+        let contest = 0;
+        let upsolve = 0;
+        if (state.doneMap.size === 0) {
+          return { total, contest, upsolve };
+        }
+        for (const item of allContests) {
+          const reason = state.doneMap.get(item.contestId);
+          if (!reason) continue;
+          total++;
+          if (reason === "contest") {
+            contest++;
+          } else {
+            upsolve++;
+          }
+        }
+        return { total, contest, upsolve };
+      }
+
+      function formatDoneBreakdown(stats) {
+        if (stats.total === 0) {
+          return "0 Gym(s) da lista já feitos ou upsolvados";
+        }
+        const parts = [];
+        if (stats.contest > 0) parts.push(`${stats.contest} feito(s)`);
+        if (stats.upsolve > 0) parts.push(`${stats.upsolve} upsolve`);
+        return `${stats.total} Gym(s) da lista (${parts.join(", ")})`;
+      }
+
+      function updateToggleDoneButton() {
+        const stats = countDoneStats();
+        const suffix = stats.total > 0 ? ` (${stats.total})` : "";
+        toggleDoneBtn.textContent = state.showDone
+          ? `Ocultar feitos/upsolve${suffix}`
+          : `Mostrar feitos/upsolve${suffix}`;
+        toggleDoneBtn.setAttribute("aria-pressed", String(state.showDone));
+        toggleDoneBtn.classList.toggle("btn-active", state.showDone);
+      }
+
+      function safeGymUrl(contest) {
+        if (typeof contest.url === "string" && contest.url.startsWith("https://codeforces.com/gym/")) {
+          return contest.url;
+        }
+        return `https://codeforces.com/gym/${encodeURIComponent(contest.contestId)}`;
+      }
+
+      function renderMeta() {
+        if (!rawData) {
+          metaInfo.textContent = "data.js não carregado";
+          return;
+        }
+        const totalHandles = Number(rawData.totalHandles) || 0;
+        metaInfo.textContent = `${totalHandles} handles · Atualizado em ${formatDate(rawData.updatedAt)}`;
+      }
+
+      function renderMissingDataMessage() {
+        emptyState.textContent = "";
+        const codeData = document.createElement("code");
+        codeData.textContent = "data.js";
+        const codeCmd = document.createElement("code");
+        codeCmd.textContent = "python update.py";
+        emptyState.append(
+          document.createTextNode("Arquivo "),
+          codeData,
+          document.createTextNode(" não encontrado. Execute "),
+          codeCmd,
+          document.createTextNode(" na raiz do projeto para gerar os dados.")
+        );
+      }
+
+      function renderTable() {
+        updateToggleDoneButton();
+
+        if (!rawData) {
+          gymTableBody.textContent = "";
+          resultsCount.textContent = "";
+          doneSummary.textContent = "";
+          emptyState.hidden = false;
+          renderMissingDataMessage();
+          return;
+        }
+
+        const query = normalizeText(state.search.trim());
+        const fragment = document.createDocumentFragment();
+        let visibleCount = 0;
+        let hiddenDoneCount = 0;
+
+        for (const contest of allContests) {
+          if (state.duration === "icpc5h" && contest.durationSeconds !== ICPC_5H_SECONDS) {
+            continue;
+          }
+          if (query && !contest.searchText.includes(query)) {
+            continue;
+          }
+
+          const doneReason = state.doneMap.get(contest.contestId) || null;
+          const isDone = doneReason !== null;
+          if (isDone && !state.showDone) {
+            hiddenDoneCount++;
+            continue;
+          }
+
+          visibleCount++;
+
+          const tr = document.createElement("tr");
+          if (isDone) {
+            tr.className = "is-done";
+          }
+
+          const tdRank = document.createElement("td");
+          tdRank.className = "col-rank";
+          tdRank.textContent = `#${contest.rank}`;
+
+          const tdName = document.createElement("td");
+          const gymCell = document.createElement("div");
+          gymCell.className = "gym-cell";
+
+          const link = document.createElement("a");
+          link.className = "gym-link";
+          link.href = safeGymUrl(contest);
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = contest.name || `Gym #${contest.contestId}`;
+          gymCell.appendChild(link);
+
+          const idTag = document.createElement("span");
+          idTag.className = "badge-id";
+          idTag.textContent = `#${contest.contestId}`;
+          gymCell.appendChild(idTag);
+
+          if (doneReason === "contest") {
+            const doneBadge = document.createElement("span");
+            doneBadge.className = "badge badge-done";
+            doneBadge.textContent = "Feito";
+            doneBadge.title = "Participação registrada (CONTESTANT / VIRTUAL)";
+            gymCell.appendChild(doneBadge);
+          } else if (doneReason === "upsolve") {
+            const upsolveBadge = document.createElement("span");
+            upsolveBadge.className = "badge badge-upsolve";
+            upsolveBadge.textContent = "Upsolve";
+            upsolveBadge.title = "Questão já submetida em prática / upsolve";
+            gymCell.appendChild(upsolveBadge);
+          }
+
+          tdName.appendChild(gymCell);
+
+          const tdDuration = document.createElement("td");
+          tdDuration.className = "col-duration";
+          tdDuration.textContent = formatDuration(contest.durationSeconds);
+
+          const tdCount = document.createElement("td");
+          tdCount.className = "col-count";
+          const countPill = document.createElement("span");
+          countPill.className = "count-pill";
+          countPill.textContent = String(contest.count ?? 0);
+          countPill.title = `${contest.count ?? 0} handle(s) fizeram este Gym`;
+          tdCount.appendChild(countPill);
+
+          tr.append(tdRank, tdName, tdDuration, tdCount);
+          fragment.appendChild(tr);
+        }
+
+        gymTableBody.textContent = "";
+        gymTableBody.appendChild(fragment);
+
+        resultsCount.textContent = `Mostrando ${visibleCount} de ${allContests.length} Gyms`;
+        if (hiddenDoneCount > 0) {
+          doneSummary.textContent = `${hiddenDoneCount} já feito(s)/upsolvado(s) oculto(s)`;
+        } else if (state.doneMap.size > 0 && state.showDone) {
+          doneSummary.textContent = "Exibindo Gyms já feitos e upsolvados";
+        } else {
+          doneSummary.textContent = "";
+        }
+
+        if (visibleCount === 0) {
+          emptyState.hidden = false;
+          emptyState.textContent = allContests.length === 0
+            ? "Nenhum Gym disponível em data.js."
+            : "Nenhum Gym encontrado com os filtros atuais.";
+        } else {
+          emptyState.hidden = true;
+        }
+      }
+
+      async function fetchUserStatusWithRetry(handle, token) {
+        const url = `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}`;
+        const maxRetries = 3;
+
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          if (token !== state.activeRequestToken) {
+            return null;
+          }
+
+          let response;
+          try {
+            response = await fetch(url);
+          } catch (err) {
+            if (attempt < maxRetries) {
+              const delayMs = 3000 * (2 ** attempt);
+              setStatus(
+                `Erro de rede ao consultar ${handle}. Tentando novamente em ${delayMs / 1000}s...`,
+                "warn"
+              );
+              await sleep(delayMs);
+              continue;
+            }
+            throw new Error(`falha de rede (${err.message || "sem conexão"})`);
+          }
+
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch {
+            payload = null;
+          }
+
+          if (response.ok && payload && payload.status === "OK") {
+            return Array.isArray(payload.result) ? payload.result : [];
+          }
+
+          const comment = payload && payload.comment ? String(payload.comment) : `HTTP ${response.status}`;
+          const isRateLimit =
+            response.status === 429 ||
+            response.status === 503 ||
+            comment.toLowerCase().includes("call limit exceeded");
+
+          if (isRateLimit && attempt < maxRetries) {
+            const delayMs = 3000 * (2 ** attempt);
+            setStatus(
+              `API do Codeforces ocupada ao consultar ${handle}. Aguardando ${delayMs / 1000}s...`,
+              "warn"
+            );
+            await sleep(delayMs);
+            continue;
+          }
+
+          throw new Error(comment);
+        }
+
+        throw new Error("limite de tentativas excedido");
+      }
+
+      function setLoading(isLoading) {
+        state.loading = isLoading;
+        filterBtn.disabled = isLoading;
+        filterBtn.textContent = "";
+        if (isLoading) {
+          const spinner = document.createElement("span");
+          spinner.className = "spinner";
+          filterBtn.append(spinner, document.createTextNode("Consultando..."));
+        } else {
+          filterBtn.textContent = "Filtrar";
+        }
+      }
+
+      async function handleFilterSubmit(event) {
+        event.preventDefault();
+
+        const rawInput = handlesInput.value.trim();
+        const handles = parseHandles(rawInput);
+
+        if (handles.length === 0) {
+          state.activeRequestToken++;
+          state.doneMap = new Map();
+          state.filteredHandles = [];
+          safeRemoveStorage(STORAGE_HANDLES_KEY);
+          safeRemoveStorage(STORAGE_DONE_KEY);
+          setLoading(false);
+          setStatus("Filtro de handles removido.", "");
+          renderTable();
+          return;
+        }
+
+        safeWriteStorage(STORAGE_HANDLES_KEY, rawInput);
+        const token = ++state.activeRequestToken;
+        setLoading(true);
+
+        const doneMap = new Map();
+        const succeeded = [];
+        const errors = [];
+
+        try {
+          for (let i = 0; i < handles.length; i++) {
+            if (token !== state.activeRequestToken) return;
+
+            const handle = handles[i];
+            if (i > 0) {
+              setStatus(
+                `Aguardando rate limit antes de consultar ${handle} (${i + 1}/${handles.length})...`,
+                ""
+              );
+              await sleep(API_MIN_INTERVAL_MS);
+              if (token !== state.activeRequestToken) return;
+            }
+
+            setStatus(`Consultando ${handle} (${i + 1}/${handles.length})...`, "");
+
+            try {
+              const submissions = await fetchUserStatusWithRetry(handle, token);
+              if (submissions === null || token !== state.activeRequestToken) return;
+
+              for (const sub of submissions) {
+                const participantType = sub && sub.author ? sub.author.participantType : null;
+                let reason = null;
+                if (CONTEST_PARTICIPANT_TYPES.has(participantType)) {
+                  reason = "contest";
+                } else if (UPSOLVE_PARTICIPANT_TYPES.has(participantType)) {
+                  reason = "upsolve";
+                }
+                if (!reason) {
+                  continue;
+                }
+
+                if (typeof sub.contestId === "number") {
+                  recordDone(doneMap, sub.contestId, reason);
+                }
+                if (sub.problem && typeof sub.problem.contestId === "number") {
+                  recordDone(doneMap, sub.problem.contestId, reason);
+                }
+              }
+              succeeded.push(handle);
+            } catch (err) {
+              errors.push(`${handle}: ${err.message}`);
+            }
+          }
+
+          if (token !== state.activeRequestToken) return;
+
+          state.doneMap = doneMap;
+          state.filteredHandles = succeeded;
+
+          if (succeeded.length > 0) {
+            safeWriteStorage(
+              STORAGE_DONE_KEY,
+              JSON.stringify({
+                version: CACHE_SCHEMA_VERSION,
+                rawInput,
+                handles: succeeded,
+                doneEntries: Array.from(doneMap.entries()),
+                fetchedAt: new Date().toISOString()
+              })
+            );
+          }
+
+          const stats = countDoneStats();
+          if (errors.length === 0) {
+            setStatus(
+              `Filtrado por ${succeeded.join(", ")} · ${formatDoneBreakdown(stats)}.`,
+              "ok"
+            );
+          } else if (succeeded.length > 0) {
+            setStatus(
+              `Filtrado por ${succeeded.join(", ")} (${formatDoneBreakdown(stats)}). Falha em: ${errors.join("; ")}`,
+              "warn"
+            );
+          } else {
+            setStatus(`Não foi possível consultar: ${errors.join("; ")}`, "error");
+          }
+
+          renderTable();
+        } finally {
+          if (token === state.activeRequestToken) {
+            setLoading(false);
+          }
+        }
+      }
+
+      function restoreSavedState() {
+        const savedHandles = safeReadStorage(STORAGE_HANDLES_KEY);
+        if (savedHandles) {
+          handlesInput.value = savedHandles;
+        }
+
+        const savedCacheRaw = safeReadStorage(STORAGE_DONE_KEY);
+        if (!savedCacheRaw) return;
+
+        try {
+          const parsed = JSON.parse(savedCacheRaw);
+          if (!parsed || parsed.rawInput !== savedHandles) return;
+
+          if (
+            parsed.version === CACHE_SCHEMA_VERSION &&
+            Array.isArray(parsed.doneEntries) &&
+            Array.isArray(parsed.handles)
+          ) {
+            const restored = new Map();
+            for (const entry of parsed.doneEntries) {
+              if (
+                Array.isArray(entry) &&
+                typeof entry[0] === "number" &&
+                (entry[1] === "contest" || entry[1] === "upsolve")
+              ) {
+                recordDone(restored, entry[0], entry[1]);
+              }
+            }
+            state.doneMap = restored;
+            state.filteredHandles = parsed.handles;
+            const stats = countDoneStats();
+            setStatus(
+              `Último filtro salvo (${parsed.handles.join(", ")}) · ${formatDoneBreakdown(stats)}. Clique em "Filtrar" para atualizar.`,
+              ""
+            );
+          } else if (Array.isArray(parsed.handles)) {
+            setStatus(
+              'O filtro agora também oculta Gyms upsolvados. Clique em "Filtrar" para atualizar.',
+              ""
+            );
+          }
+        } catch {
+          // Ignora cache corrompido
+        }
+      }
+
+      handleForm.addEventListener("submit", handleFilterSubmit);
+
+      searchInput.addEventListener("input", () => {
+        state.search = searchInput.value;
+        renderTable();
+      });
+
+      for (const btn of durationButtons) {
+        btn.addEventListener("click", () => {
+          state.duration = btn.dataset.duration || "all";
+          for (const other of durationButtons) {
+            other.classList.toggle("active", other === btn);
+          }
+          renderTable();
+        });
+      }
+
+      toggleDoneBtn.addEventListener("click", () => {
+        state.showDone = !state.showDone;
+        renderTable();
+      });
+
+      renderMeta();
+      restoreSavedState();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
